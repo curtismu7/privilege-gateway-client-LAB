@@ -1,6 +1,6 @@
 # Agent run tab for privilege-gateway-client-LAB spec
 
-**Status:** agreed on the design points below (owner: "convert the next agent lab"; precedents customer-agent-LAB #61 and hitl-mfa-lab #83)   **Owner:** curtismu7   **Tier:** 2 (the lab has an SE-hosted Real instance: `k8s/`, `docs/hosted.md`)
+**Status:** built, verified (see the PR) (owner: "convert the next agent lab"; precedents customer-agent-LAB #61 and hitl-mfa-lab #83)   **Owner:** curtismu7   **Tier:** 2 (the lab has an SE-hosted Real instance: `k8s/`, `docs/hosted.md`)
 **Guide:** AI-DEMO-Standalone `docs/AGENT-RUN-ADOPTION-GUIDE.md` (chat pattern, section 7; lessons, section 18)
 
 ## Goal
@@ -9,7 +9,7 @@ Make the lab's Agent chat the standard "Agent run" tab (agent column left, evide
 ## Decisions taken (owner can overrule)
 1. **The chat becomes the Agent run tab.** TABS become `agent "Agent run"`, `tools`, `args`, `evidence`. The old `chat` tab id goes away (a second copy of the chat would duplicate state and the Real model calls). Same as customer-agent-LAB, whose "Agent" tab became "Agent run".
 2. **Prompts fill, never send** (owner rule 2026-11-23, tested today). Kept through the shared composer's `suggestions` (a drop-down that fills the box). No sending picker.
-3. **Calm colour kept.** The panel stays inside `.pgc-calm`, so Send is ink and a refusal edge is amber; red remains Sign in, the header rule and a real error (lab CLAUDE.md, Colour).
+3. **Calm colour kept.** The panel stays inside `.pgc-calm`, so a refusal edge is amber. The lab's base rule paints every button Ping Red unless excluded, so the two shared columns are excluded from it; inside the calm tabs the shared one solid Send is then ink, and the chips, Copy, Replay and Save are the shared quiet buttons.
 4. **Real agent not configured:** the shared column renders its composer only when one is passed, so the starter explains it (`chat-real-off` kept) and no composer is passed. No change to the canonical components.
 5. **Status words never over-claim:** allowed -> done; blocked, needs-sign-in -> refused; held -> held (the hold is SIMULATED, nobody can answer, nothing ran); bad-request, upstream -> ready (neutral card with the outcome's own word, never ALLOWED).
 

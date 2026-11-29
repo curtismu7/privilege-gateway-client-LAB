@@ -66,7 +66,7 @@ export function suggestionsFor(source, catalogNames = []) {
 }
 
 // The prompts the visitor typed this session (the shared composer walks them with the arrow keys and marks suggestions "tried").
-export const promptsOf = (turns) => turns.filter((t) => !t.local).map((t) => t.said);
+export const promptsOf = (turns) => turns.filter((t) => !t.localYou).map((t) => t.said); // a message that was never sent (another call was running) is not history
 
 // The shared column reads you / working / text from a turn; the lab's own fields ride along in `lab`.
 export const sharedTurn = (t) => ({ id: t.id, you: t.said, working: t.status === "running", text: t.reply?.text ?? "", lab: t });

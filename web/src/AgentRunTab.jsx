@@ -41,12 +41,11 @@ export default function AgentRunTab({ lab, stepper, active, boxes, onMoveBox, on
   const run = lab.lastRun;
   const hops = run?.hops ?? [];
   const key = run?.id ?? "";
-  // Animate only the run just sent. A run that is only being re-shown (a step chip, a tab switch, a run from the Tools tab or a story) appears at once.
-  const live = useRevealedHops({ hops, runKey: key, animate: sending || (key !== "" && key === freshKey), holds: "terminal" });
-  useEffect(() => {
-    if (sending && key && key !== freshKey) setFreshKey(key);
-    else if (freshKey && key !== freshKey) setFreshKey("");
-  }, [sending, key, freshKey]);
+  // Animate only the run just sent: say() marks its id in the same batch as the result arrives (React renders the new run and `sending` turning false
+  // together, so `sending` itself cannot say "this one is new"). A run that is only being re-shown (a step chip, a tab switch, a run from the Tools tab
+  // or a story) is not marked, so it appears at once.
+  const live = useRevealedHops({ hops, runKey: key, animate: key !== "" && key === freshKey, holds: "terminal" });
+  useEffect(() => { if (freshKey && key !== freshKey) setFreshKey(""); }, [key, freshKey]); // another run is on screen: showing the marked one again is instant
 
   // The reveal drives the lab's one selection: the newest hop that ran. Only for a fresh run on show, so a run made on another tab never moves the walk.
   const lastRan = [...live.shown].reverse().find((h) => h.verdict !== "skip");
@@ -69,6 +68,7 @@ export default function AgentRunTab({ lab, stepper, active, boxes, onMoveBox, on
         try {
           if (plan.intent === "list") ran = await lab.discover();
           else ran = await lab.callTool(plan.tool, lab.info.catalog.find((t) => t.name === plan.tool)?.args ?? {});
+          if (ran) setFreshKey(ran.id); // same batch as the run arriving: it is the one to animate
         } finally { setSending(false); }
         if (!ran) {
           patch(id, () => ({ status: "done", reply: { text: lab.busy ? "I am still waiting for the previous call. Try again in a moment." : "I could not reach the gateway through this lab's server, so I could not call any tool." } }));
@@ -85,6 +85,7 @@ export default function AgentRunTab({ lab, stepper, active, boxes, onMoveBox, on
         const out = await lab.agentTurn(history);
         if (out) {
           const runs = (out.steps ?? []).map((s) => s.run).filter(Boolean);
+          if (runs.length) setFreshKey(runs[runs.length - 1].id); // same batch as the run arriving: it is the one to animate
           patch(id, () => ({ status: "done", reply: { text: out.reply, by: out.by, stopped: out.stopped }, steps: out.steps, run: runs[runs.length - 1] ?? null }));
         } else {
           // Not sent (another call was still running, or the door or mode changed): say so, and keep the message out of later history.
