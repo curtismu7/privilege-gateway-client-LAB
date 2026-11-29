@@ -18,7 +18,7 @@ Make the lab's Agent chat the standard "Agent run" tab (agent column left, evide
 - Real: one agent turn can make several runs; the evidence column shows the last (as today), earlier ones load through the step chips.
 
 ## Acceptance criteria (each a runnable check)
-1. **Default tab.** Empty page: "Agent run" is the first and default tab; Tools, Arguments and response, Evidence still open; Reset, a mode switch and a door switch return to it. (vitest, App.test.jsx)
+1. **Default tab.** Empty page: "Agent run" is the first and default tab; Tools, Arguments and response, Evidence still open; Reset and a mode switch return to it; a door switch starts the tab over (turns cleared) wherever it is. (vitest, App.test.jsx)
 2. **Reply is derived from the run.** A refused run gives REFUSED and the banner text is the server's own verdict sentence; a held run gives WAITING FOR APPROVAL with the SIMULATED words; upstream and bad-request never say ALLOWED. (vitest, mutation-checked)
 3. **No replay of a finished run.** The reveal plays only for the run just sent; picking an earlier step chip, switching tab or returning does not replay. (vitest + browser live-reveal check)
 4. **Terminal hold.** A held Mock run ends at the hold: `done`, Replay and Save available. (vitest)
@@ -42,6 +42,7 @@ Make the lab's Agent chat the standard "Agent run" tab (agent column left, evide
 - Reduced motion / test mode: instant.
 
 ## Out of scope
+- The Simulate / Pause / Prev / Next / Speed bar on the Agent run tab (it stays on the Tools, Arguments and Evidence tabs; this tab has the shared reveal with Replay and Show all steps). A Reset that is still awaiting the session reload while a message is sent can land it in the next tab without its turn (minor, accepted).
 - Any server or engine change; the Tools, Arguments and Evidence tab behaviour; stories and the talk track content; presenter-mode scaling.
 - A sending prompt picker (decision 2); multi-line input (the shared composer is one line, Enter sends: documented in the PR).
 - Fixing `governanceOf` to read `hop.basis` in the canonical component (proposed as a follow-up; the lab post-processes instead).

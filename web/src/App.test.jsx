@@ -551,7 +551,7 @@ describe("Agent chat first, prompts and inline evidence (owner 2026-11-23)", () 
     }
   });
 
-  test("the prompt dropdown fills the message without sending it; Mock and Real have their own lists, and every Mock phrasing is understood", async () => {
+  test("the prompt dropdown fills the message without sending it; Mock and Real have their own lists (the other mode's prompts are not offered)", async () => {
     await mount({ env: AGENT_ENV, hooks: { "/api/agent": () => { throw new Error("must not send"); } } });
     const options = within(tid("prompt-suggestions")).getAllByRole("option").map((o) => o.value).filter(Boolean);
     for (const p of MOCK_PROMPTS) expect(options).toContain(p);
@@ -563,6 +563,7 @@ describe("Agent chat first, prompts and inline evidence (owner 2026-11-23)", () 
     click("tab-agent");
     const real = within(tid("prompt-suggestions")).getAllByRole("option").map((o) => o.value).filter(Boolean);
     for (const p of REAL_PROMPTS) expect(real).toContain(p);
+    for (const p of MOCK_PROMPTS) expect(real).not.toContain(p); // the simulated agent's words are not offered to the Claude agent
   });
 
   test("Mock: a reply's Evidence opens the verdict and the reel of that run inline; a frame walks the page's one walkthrough", async () => {

@@ -13,7 +13,8 @@ export const OUTCOME = { allowed: "PERMIT", blocked: "DENY", "needs-sign-in": "D
 export function decisionOf(run) {
   const v = run?.verdict;
   if (!v) return null;
-  return { outcome: OUTCOME[v.id] ?? v.word ?? "RESULT", text: visible(v.sentence ?? "").slice(0, 200) };
+  const text = visible(v.sentence ?? "");
+  return { outcome: OUTCOME[v.id] ?? v.word ?? "RESULT", text: text.length > 600 ? `${text.slice(0, 599)}…` : text }; // the server bounds the sentence; this only guards, and never cuts silently
 }
 
 // The tag in the agent column's header. A word that would over-claim is not used: upstream and bad-request are "Ready", not "Done".

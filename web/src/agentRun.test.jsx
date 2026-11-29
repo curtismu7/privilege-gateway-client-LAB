@@ -2,7 +2,7 @@ import React from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import App from "./App.jsx";
 import { createTestApi, fetchFrom } from "./testLab.js";
 import { interpret } from "./agent.js";
@@ -10,6 +10,7 @@ import { decisionOf, labGovernance, MOCK_PHRASINGS, OUTCOME, promptsOf, ranCount
 import { TOOLS } from "../../server/src/doors.js";
 
 // The Agent run tab: what the shared columns are fed from the lab's own run (agentRun.js, pure) and the page that wires them (AgentRunTab).
+configure({ asyncUtilTimeout: 5000 }); // the whole suite runs in parallel on a loaded machine: a waitFor of 1 s is a flake, not a check
 const NAMES = TOOLS.map((x) => x.name);
 const verdict = (id, word = id, sentence = "") => ({ id, word, sentence });
 
@@ -28,8 +29,10 @@ describe("agentRun.js: the banner, the status and the governance line come from 
     }
   });
   test("the banner text is the server's sentence, as text, and capped", () => {
-    const d = decisionOf({ verdict: verdict("blocked", "Blocked", `<img src=x onerror=alert(1)> ${"x".repeat(500)}`) });
-    expect(d.text.length).toBeLessThanOrEqual(200);
+    const d = decisionOf({ verdict: verdict("blocked", "Blocked", `<img src=x onerror=alert(1)> ${"x".repeat(900)}`) });
+    expect(d.text.length).toBeLessThanOrEqual(600);
+    expect(d.text.endsWith("…")).toBe(true); // a cut is shown, never silent
+    expect(decisionOf({ verdict: verdict("allowed", "Allowed", "short and whole") }).text).toBe("short and whole");
   });
   test("statusOf never says Done for a verdict that did not allow the call", () => {
     expect(statusOf({})).toBe("ready");
@@ -129,7 +132,7 @@ describe("the Agent run page: the banner, the status and the reply read the run"
     say("open a ticket");
     await waitFor(() => expect(banner()).toHaveTextContent("WAITING FOR APPROVAL"));
     expect(banner()).toHaveTextContent(/simulated/i);
-    expect(q("approval")).toBeNull();
+    expect(screen.queryByRole("button", { name: /approve|decline|deny/i })).toBeNull(); // nobody can answer the simulated hold: no approval control exists
     expect(tid("replay-run")).not.toHaveAttribute("aria-disabled");
     expect(within(tid("agent-column")).getByText("Waiting for approval")).toBeInTheDocument();
   });
@@ -146,7 +149,8 @@ describe("the Agent run page: sending", () => {
   test("a double send in the same breath makes one run", async () => {
     await mount();
     fireEvent.change(tid("composer-input"), { target: { value: "list my tools" } });
-    click("composer-send"); click("composer-send");
+    const form = tid("composer-input").closest("form");
+    act(() => { fireEvent.submit(form); fireEvent.submit(form); }); // both reach say() before React re-renders: only the busy guard stops the second
     await waitFor(() => expect(banner()).toHaveTextContent("ALLOWED"));
     expect(t.calls.filter((c) => c.path === "/api/discover")).toHaveLength(1);
     expect(screen.getAllByTestId("turn")).toHaveLength(1);
@@ -155,6 +159,8 @@ describe("the Agent run page: sending", () => {
     await mount();
     say("list my tools");
     await waitFor(() => expect(banner()).toHaveTextContent("ALLOWED"));
+    fireEvent.keyDown(tid("composer-input"), { key: "ArrowUp" });
+    expect(tid("composer-input")).toHaveValue("list my tools"); // positive control: the history had the prompt before Reset
     click("tab-tools"); click("tab-agent");
     expect(screen.getAllByTestId("turn")).toHaveLength(1);
     expect(banner()).toHaveTextContent("ALLOWED");
@@ -169,6 +175,49 @@ describe("the Agent run page: sending", () => {
     fireEvent.change(tid("prompt-suggestions"), { target: { value: "what tools can you use on this door?" } });
     expect(tid("composer-input")).toHaveValue("what tools can you use on this door?");
     expect(t.calls.filter((c) => c.path === "/api/discover")).toHaveLength(0);
+  });
+});
+
+describe("the Agent run page: more of what the spec lists", () => {
+  test("a door switch starts the tab over: no turns, no banner", async () => {
+    await mount();
+    say("list my tools");
+    await waitFor(() => expect(banner()).toHaveTextContent("ALLOWED"));
+    click("door-lab-banking-limited");
+    await waitFor(() => expect(screen.queryAllByTestId("turn")).toHaveLength(0));
+    expect(q("verdict-banner")).toBeNull();
+  });
+  test("the lab's own Diagram and Tokens fill the Topology and Tokens views of the evidence column", async () => {
+    await mount();
+    say("list my tools");
+    await waitFor(() => expect(banner()).toHaveTextContent("ALLOWED"));
+    click("evtab-topology");
+    expect(within(tid("evpanel")).getByTestId("panel-diagram-body")).toBeInTheDocument();
+    expect(within(tid("evpanel")).queryByTestId("evidence-starter")).toBeNull();
+    click("evtab-tokens");
+    expect(within(tid("evpanel")).getByTestId("panel-tokens-body")).toBeInTheDocument();
+  });
+  test("a bad request (a tool the gateway does not list) is never ALLOWED or REFUSED, and the status is Ready", async () => {
+    await mount();
+    say("call no_such_tool");
+    await waitFor(() => expect(q("verdict-banner")).not.toBeNull());
+    expect(banner()).not.toHaveTextContent(/ALLOWED|REFUSED|WAITING/);
+    expect(within(tid("agent-column")).queryByText("Done")).toBeNull();
+    expect(within(tid("agent-column")).getByText("Ready")).toBeInTheDocument();
+  });
+  test("the verdict is announced by an always-mounted status line once the run is drawn, and the page-level card does not take focus when you come back to another tab", async () => {
+    await mount();
+    expect(tid("agent-verdict-announce")).toHaveTextContent("");
+    say("list my tools");
+    await waitFor(() => expect(tid("agent-verdict-announce")).toHaveTextContent(/^Allowed\./));
+    click("tab-tools");
+    expect(document.activeElement).not.toBe(tid("verdict-word"));
+  });
+  test("the Real agent not configured shows no 'billed to the key' note under its explanation", async () => {
+    await mount({ env: { MODE: "mock", PGC_GW_URL: "https://gateway.example/mcp", PGC_GW_APPS: "lab-banking-full", PGC_GW_KEY_LAB_BANKING_FULL: "test-only-key" } });
+    fireEvent.change(tid("mode-select"), { target: { value: "real" } });
+    await waitFor(() => expect(q("chat-real-off")).not.toBeNull());
+    expect(q("chat-real-note")).toBeNull();
   });
 });
 

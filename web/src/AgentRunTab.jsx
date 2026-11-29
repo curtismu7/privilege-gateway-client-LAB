@@ -49,7 +49,12 @@ export default function AgentRunTab({ lab, stepper, active, boxes, onMoveBox, on
 
   // The reveal drives the lab's one selection: the newest hop that ran. Only for a fresh run on show, so a run made on another tab never moves the walk.
   const lastRan = [...live.shown].reverse().find((h) => h.verdict !== "skip");
-  useEffect(() => { if (active && key === freshKey && lastRan) stepper.select(lastRan.n); }, [lastRan?.n, key, active]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Once per (run, hop): coming back to the tab must not move the walk again over a step the visitor picked since.
+  const applied = useRef("");
+  useEffect(() => {
+    const mark = lastRan ? `${key}:${lastRan.n}` : "";
+    if (active && key === freshKey && lastRan && applied.current !== mark) { applied.current = mark; stepper.select(lastRan.n); }
+  }, [lastRan?.n, key, active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const patch = (id, fn) => setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, ...fn(t) } : t)));
 
@@ -130,8 +135,8 @@ export default function AgentRunTab({ lab, stepper, active, boxes, onMoveBox, on
         <AgentTurn key={st.id} turn={st.lab} source={source} model={agent.model} onShow={lab.showRun} stepper={stepper} currentId={run?.id}
           governance={st.lab.id === evTurn?.id && st.lab.status === "done" && live.done ? labGovernance(run, hops) : null} />
       )}
-      scrollKey={last ? `${last.id}:${last.status}` : ""}
-      foot={note}
+      scrollKey={last ? `${last.id}:${last.status}:${live.done ? "drawn" : ""}` : ""}
+      foot={realOff ? undefined : note}
       composer={realOff ? undefined : {
         kind: "chat", onSubmit: say, running: busy, maxLength: 2000, history: promptsOf(turns),
         placeholder: "Ask the agent, or pick a prompt above",
@@ -158,10 +163,17 @@ export default function AgentRunTab({ lab, stepper, active, boxes, onMoveBox, on
         tokens: <TokensPanel compact run={revealRun} stepper={stepper} live={false} />,
       }}
     >
-      {!live.playing && verdictCard}
+      {(!run || live.done) && verdictCard}
       {live.done && evidenceDetail}
     </SharedEvidenceColumn>
   ) : null;
 
-  return <AgentRunLayout agent={agentColumn} evidence={evidence} />;
+  // The verdict is announced here, always mounted: the verdict card (a live region of its own) is drawn only once the reveal is done, and only on this tab.
+  const said = active && run && live.done && turns.length > 0 ? `${visible(run.verdict.word)}. ${visible(run.verdict.sentence ?? "")}` : "";
+  return (
+    <>
+      <p className="sr-only" role="status" data-testid="agent-verdict-announce">{said}</p>
+      <AgentRunLayout agent={agentColumn} evidence={evidence} />
+    </>
+  );
 }
