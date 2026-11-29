@@ -8,7 +8,12 @@ import { visible } from "./safeText.js";
 export default function VerdictCard({ card, onAction, focusSignal }) {
   const word = useRef(null);
   // After a run finishes, the word takes focus so a screen reader reads the verdict (the live region announces it too).
-  useEffect(() => { if (focusSignal && word.current) word.current.focus({ preventScroll: true }); }, [focusSignal]);
+  // A card that mounts with a signal already counted (leaving the Agent run tab brings it back) does not take focus: only a run finishing while it is mounted does.
+  const handled = useRef(focusSignal);
+  useEffect(() => {
+    if (focusSignal && focusSignal !== handled.current && word.current) word.current.focus({ preventScroll: true });
+    handled.current = focusSignal;
+  }, [focusSignal]);
   const mism = card.mismatch;
   return (
     <section className="pgc-verdict" data-testid="verdict-card" data-verdict={card.id} data-tone={card.tone} aria-label="Verdict" aria-live="polite">

@@ -23,13 +23,18 @@ export const PANELS = [
 ];
 const STEPPED = new Set(["reel", "tokens", "sequence", "diagram"]);
 
-export default function EvidenceTabs({ run, stepper, presenter = false }) {
-  const [active, setActive] = useState("reel");
+export default function EvidenceTabs({ run, stepper, presenter = false, boxes: liftedBoxes, onMoveBox, onResetBoxes, view: liftedView, onView }) {
+  // The view on show is the page's when it lifts it (the row is not drawn while the Agent run tab is on show, and comes back as it was).
+  const [ownView, setOwnView] = useState("reel");
+  const active = liftedView ?? ownView;
+  const setActive = onView ?? setOwnView;
   const [detailOn, setDetailOn] = useState(false);
-  const [boxes, setBoxes] = useState({});
+  // The moved Diagram boxes are the page's when it lifts them (App: the Agent run tab draws the same diagram), else this component's own.
+  const [ownBoxes, setBoxes] = useState({});
   const refs = useRef({});
-  const moveBox = (id, p) => setBoxes((b) => ((b[id]?.x === p.x && b[id]?.y === p.y) ? b : { ...b, [id]: { x: p.x, y: p.y } }));
-  const resetBoxes = () => setBoxes({});
+  const boxes = liftedBoxes ?? ownBoxes;
+  const moveBox = onMoveBox ?? ((id, p) => setBoxes((b) => ((b[id]?.x === p.x && b[id]?.y === p.y) ? b : { ...b, [id]: { x: p.x, y: p.y } })));
+  const resetBoxes = onResetBoxes ?? (() => setBoxes({}));
 
   // The step detail dialog is switched on from the Sequence view's bar; a mode or door change (a new panel generation) closes it.
   useEffect(() => { setDetailOn(false); }, [run?.id]);

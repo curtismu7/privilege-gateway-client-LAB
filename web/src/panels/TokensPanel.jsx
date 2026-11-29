@@ -95,7 +95,7 @@ function HopRow({ item, selected, onSelect, mock, refs, onKey, tabbable }) {
   );
 }
 
-export default function TokensPanel({ run, stepper, live }) {
+export default function TokensPanel({ run, stepper, live, compact = false }) {
   const hops = run?.hops ?? [];
   const flow = useMemo(() => buildTokenFlow(hops), [hops]);
   const refs = useRef({});
@@ -119,8 +119,8 @@ export default function TokensPanel({ run, stepper, live }) {
   const anyToken = flow.some((f) => f.tokens.length);
   return (
     <div className="pgc-pane" data-testid="panel-tokens-body">
-      <StepperBar stepper={stepper} live={live} />
-      <RunNote run={run} stepper={stepper} />
+      {!compact && <StepperBar stepper={stepper} live={live} />}
+      {!compact && <RunNote run={run} stepper={stepper} />}
       {hops.length === 0
         ? <p className="pgc-emptynote" data-testid="tokens-none">No run yet. Get the tools or run one, and the tokens of its hops are listed here.</p>
         : (<>

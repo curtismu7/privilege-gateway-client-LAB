@@ -33,13 +33,13 @@ html { -webkit-text-size-adjust: 100%; font-size: var(--fs, 16px); }
 
 /* Every button is Ping Red, white text (owner, 2026-11-22). The family red is captured once here at the root, so the panels and tabs that remap
    --accent to ink further down do not turn their buttons ink. Selected or pressed is the deep red with a white ring so it still reads as "on";
-   disabled is neutral grey, not a faded red. Selection cards (door and tool tiles), the verdict chips in Chat, everything inside the movie reel (its frames and controls keep the shared reel look, owner 2026-11-23), the tabs (ink when selected, owner 2026-11-23), the diagram's zoom controls and the walkthrough bar (its main button is ink, owner 2026-11-23), the Token sequence rows (owner 2026-11-23), the step detail under the reel and the sequence (its text size, RFC info and Prev/Next buttons, owner 2026-11-23), the Sequence view (its controls and actor cards, owner 2026-11-23) and link-style buttons keep their own look: white text on a
+   disabled is neutral grey, not a faded red. Selection cards (door and tool tiles), the verdict chips in Chat, everything inside the movie reel (its frames and controls keep the shared reel look, owner 2026-11-23), the tabs (ink when selected, owner 2026-11-23), the diagram's zoom controls and the walkthrough bar (its main button is ink, owner 2026-11-23), the Token sequence rows (owner 2026-11-23), the step detail under the reel and the sequence (its text size, RFC info and Prev/Next buttons, owner 2026-11-23), the Sequence view (its controls and actor cards, owner 2026-11-23) and link-style buttons keep their own look, and so do the buttons of the Agent run tab's two shared columns (.agentcol, .evcol: agent-run.css styles them; inside the calm tabs its one solid Send is ink, owner 2026-11-28): white text on a
    full red card would hide their descriptions. Verdicts are never red: a refusal stays amber with a lock and the word. */
 :root { --btn-bg: var(--accent-gradient); --btn-deep: var(--accent-deep); --btn-edge: var(--primary-edge); --btn-on: var(--on-accent); --btn-off: var(--accent-inactive-gradient); --btn-off-edge: var(--accent-inactive); }
-button:not(.pgc-tool):not(.pgc-door):not(.pgc-linkbtn):not(.pgc-chipword--btn):not(.rl-wrap *):not([role="tab"]):not(.react-flow *):not(.pgc-stepbar *):not(.pgc-hop__head):not(.sdp *):not(.sq *), .pgc-go:not(.pgc-stepbar *):not(.pgc-hop__head):not(.sdp *):not(.sq *) { background: var(--btn-bg); color: var(--btn-on); border-color: var(--btn-edge); }
+button:not(.pgc-tool):not(.pgc-door):not(.pgc-linkbtn):not(.pgc-chipword--btn):not(.rl-wrap *):not([role="tab"]):not(.react-flow *):not(.pgc-stepbar *):not(.pgc-hop__head):not(.sdp *):not(.sq *):not(.evcol *):not(.agentcol *), .pgc-go:not(.pgc-stepbar *):not(.pgc-hop__head):not(.sdp *):not(.sq *):not(.evcol *):not(.agentcol *) { background: var(--btn-bg); color: var(--btn-on); border-color: var(--btn-edge); }
 .pgc-go { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-button[aria-pressed="true"]:not(.pgc-tool):not(.pgc-door):not(.pgc-linkbtn):not(.pgc-chipword--btn):not(.rl-wrap *):not([role="tab"]):not(.react-flow *):not(.pgc-stepbar *):not(.pgc-hop__head):not(.sdp *):not(.sq *), button[aria-selected="true"]:not(.pgc-tool):not(.pgc-door):not(.pgc-linkbtn):not(.pgc-chipword--btn):not(.rl-wrap *):not([role="tab"]):not(.react-flow *):not(.pgc-stepbar *):not(.pgc-hop__head):not(.sdp *):not(.sq *) { background: var(--btn-deep); color: var(--btn-on); border-color: var(--btn-on); box-shadow: inset 0 0 0 2px var(--btn-on); }
-button:disabled:not(.pgc-tool):not(.pgc-door):not(.pgc-linkbtn):not(.pgc-chipword--btn):not(.rl-wrap *):not([role="tab"]):not(.react-flow *):not(.pgc-stepbar *):not(.pgc-hop__head):not(.sdp *):not(.sq *), .pgc-go:disabled:not(.pgc-stepbar *):not(.pgc-hop__head):not(.sdp *):not(.sq *) { background: var(--btn-off); color: var(--btn-on); border-color: var(--btn-off-edge); opacity: 1; box-shadow: none; }
+button[aria-pressed="true"]:not(.pgc-tool):not(.pgc-door):not(.pgc-linkbtn):not(.pgc-chipword--btn):not(.rl-wrap *):not([role="tab"]):not(.react-flow *):not(.pgc-stepbar *):not(.pgc-hop__head):not(.sdp *):not(.sq *):not(.evcol *):not(.agentcol *), button[aria-selected="true"]:not(.pgc-tool):not(.pgc-door):not(.pgc-linkbtn):not(.pgc-chipword--btn):not(.rl-wrap *):not([role="tab"]):not(.react-flow *):not(.pgc-stepbar *):not(.pgc-hop__head):not(.sdp *):not(.sq *):not(.evcol *):not(.agentcol *) { background: var(--btn-deep); color: var(--btn-on); border-color: var(--btn-on); box-shadow: inset 0 0 0 2px var(--btn-on); }
+button:disabled:not(.pgc-tool):not(.pgc-door):not(.pgc-linkbtn):not(.pgc-chipword--btn):not(.rl-wrap *):not([role="tab"]):not(.react-flow *):not(.pgc-stepbar *):not(.pgc-hop__head):not(.sdp *):not(.sq *):not(.evcol *):not(.agentcol *), .pgc-go:disabled:not(.pgc-stepbar *):not(.pgc-hop__head):not(.sdp *):not(.sq *):not(.evcol *):not(.agentcol *) { background: var(--btn-off); color: var(--btn-on); border-color: var(--btn-off-edge); opacity: 1; box-shadow: none; }
 
 /* ---- page layout ------------------------------------------------------------------------------------------------------------------- */
 .pgc-layout { display: grid; grid-template-columns: var(--rail-w, 21rem) 4px minmax(0, 1fr); gap: 1rem; margin-top: 1rem; align-items: start; }
@@ -189,16 +189,7 @@ button:disabled:not(.pgc-tool):not(.pgc-door):not(.pgc-linkbtn):not(.pgc-chipwor
 .pgc-idtable dd { margin: 0; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
 .pgc-idtable small { display: block; color: var(--muted); font-weight: 500; }
 
-/* ---- chat -------------------------------------------------------------------------------------------------------------------------- */
-/* The Agent chat panel has its own tinted background so it is easy to find (owner 2026-11-23): a light wash of the info blue over the surface,
-   from theme tokens so it follows light and dark. Messages sit on the plain surface to stand out from it. */
-#panel-chat { background: var(--surface-2); border-radius: 0 0 10px 10px; }
-#panel-chat .pgc-msg { background: var(--surface); }
-#panel-chat .pgc-msg--you { background: var(--surface-2); }
-.pgc-chat { display: grid; gap: 0.5rem; margin: 0.8rem 0; }
-.pgc-msg { display: grid; gap: 0.2rem; max-width: 70ch; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere; }
-.pgc-msg--you { justify-self: end; background: var(--surface-2); }
-.pgc-msg b { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+/* ---- the Agent run tab: what the lab keeps of its chat (the page is the shared agent and evidence columns; agent-run.css owns the columns) -------------------------------------------------------------------------------------------------------------------------- */
 .pgc-chipword { display: inline-flex; align-items: center; gap: 4px; justify-self: start; padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; font-size: 0.75rem; font-weight: 700; color: var(--text); }
 .pgc-chipword svg { width: 14px; height: 14px; }
 .pgc-note--real { padding: 8px 10px; border: 1px solid var(--border); border-left: 4px solid var(--status-info); border-radius: 6px; background: var(--surface-2); color: var(--text); }
@@ -213,11 +204,6 @@ button:disabled:not(.pgc-tool):not(.pgc-door):not(.pgc-linkbtn):not(.pgc-chipwor
 .pgc-chipword[data-verdict="allowed"] { border-color: var(--status-ok); color: var(--status-ok); }
 .pgc-chipword[data-verdict="blocked"], .pgc-chipword[data-verdict="held"] { border-color: var(--status-warn); color: var(--status-warn); }
 .pgc-chipword[data-verdict="blocked"] { background: var(--accent-soft); }
-.pgc-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; align-items: end; margin-top: 0.8rem; }
-.pgc-compose textarea { width: 100%; min-height: 4rem; font-weight: 400; background: var(--surface-2); color: var(--text); }
-.pgc-prompts { display: grid; gap: 0.2rem; margin-bottom: 0.5rem; }
-.pgc-compose > div, .pgc-prompts { min-width: 0; }
-.pgc-prompts select { width: 100%; max-width: 100%; min-width: 0; text-overflow: ellipsis; }
 .pgc-inlev { display: grid; gap: 0.4rem; margin: 0.4rem 0 0.2rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); flex-basis: 100%; min-width: 0; }
 .pgc-inlev__verdict { margin: 0; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; overflow-wrap: anywhere; }
 .pgc-inlev__verdict svg { width: 14px; height: 14px; align-self: center; }
@@ -228,7 +214,6 @@ button:disabled:not(.pgc-tool):not(.pgc-door):not(.pgc-linkbtn):not(.pgc-chipwor
 .pgc-inlev__facts dd { margin: 0; overflow-wrap: anywhere; }
 .pgc-inlev__hint { margin: 0; font-size: 0.78rem; color: var(--muted); }
 .pgc-inlev .rl-wrap { overflow-x: auto; }
-@media (max-width: 600px) { .pgc-compose { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- sign-in dialog (Mock personas) ------------------------------------------------------------------------------------------------ */
 .pgc-personas { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
@@ -250,6 +235,11 @@ button:disabled:not(.pgc-tool):not(.pgc-door):not(.pgc-linkbtn):not(.pgc-chipwor
    minimum made for the old floating panel and React Flow shrank the whole call path into that strip. Here it gets a real height. */
 .pgc-etabs__body .pgc-dg-canvas { height: clamp(380px, 55vh, 560px); }
 .pgc-etabs__body .pgc-pane--fill { min-height: 320px; }
+/* The numbered badge on the two columns' titles (the shared columns draw it; the lab styles it, as every lab does). */
+.agentcol .step-num, .evcol .step-num { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--accent-gradient); color: var(--on-accent); font: 700 0.75rem var(--font-mono); margin-right: 0.5em; vertical-align: 2px; }
+/* The same canvas height where the Agent run tab's evidence column draws the Diagram (a lab wrapper class, not the shared column's own selectors). */
+.pgc-agentrun-view .pgc-dg-canvas { height: clamp(380px, 55vh, 560px); }
+.pgc-agentrun-view .pgc-pane--fill { min-height: 320px; }
 @media (max-height: 520px) and (min-width: 601px) {
   .pgc-etabs__bar { padding: 4px 8px 0; gap: 0.2rem 0.6rem; }
   .pgc-etabs__tabs [role="tab"] { min-height: 32px; padding: 3px 8px; font-size: 0.8rem; }
