@@ -109,7 +109,7 @@ describe("Real-or-mock modal", () => {
     expect(tid("mode-modal")).toHaveTextContent(/observed \(read from the answer\) or inferred/);
     expect(tid("mode-modal")).toHaveTextContent(/https:\/\/gateway\.example/);
     expect(tid("mode-modal")).toHaveTextContent(/page sign-in goes to PingOne/);
-    expect(tid("mode-modal")).toHaveTextContent(/real Claude agent .* only when its key is set/);
+    expect(tid("mode-modal")).toHaveTextContent(/Chat calls a real Claude agent only when its key is set/);
     expect(tid("mode-modal")).toHaveTextContent(/stories S04 to S06 are Mock only/);
     click("mode-modal-ok");
     fireEvent.change(tid("mode-select"), { target: { value: "mock" } });

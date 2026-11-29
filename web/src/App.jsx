@@ -26,7 +26,7 @@ import { cardFor, runLook } from "./verdictView.js";
 // The Real-or-mock modal (shared mode-modal) replaces the long simulation banner. The Real line names the gateway origin when the server reports one.
 export const modeLines = (origin) => ({
   mock: "Everything here is simulated inside this lab's own process: the gateway, its three doors, the tools, the tokens and the identities. Nothing leaves this machine, and held calls, scenarios and the agent chat are simulated too.",
-  real: `Calls go to the gateway named in this lab's own settings${origin ? ` (${origin})` : ""}, with the agent key kept for the chosen door on this server, and the page sign-in goes to PingOne; the Chat tab runs a real Claude agent (the Anthropic API or the Privilege LLM gateway) only when its key is set. The gateway does not report its own checks, so each decision here is observed (read from the answer) or inferred (concluded from it); stories S04 to S06 are Mock only.`,
+  real: `Calls go to the gateway in this lab's own settings${origin ? ` (${origin})` : ""}; page sign-in goes to PingOne, and Chat calls a real Claude agent only when its key is set. The gateway does not report its own checks, so each decision is observed (read from the answer) or inferred; stories S04 to S06 are Mock only.`,
 });
 
 // Why a redirect sign-in came back without signing in, in words (the code comes from this lab's own /callback, never from PingOne's page).
