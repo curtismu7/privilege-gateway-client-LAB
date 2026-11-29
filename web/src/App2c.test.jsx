@@ -284,6 +284,7 @@ describe("mode and sign-in states", () => {
 describe("presenter mode and the talk track", () => {
   test("Present turns on larger type and opens the talk track beside the page; the mode status is still first in main; Esc/P and the button turn it off", async () => {
     await mount();
+    click("mode-modal-ok"); // an open modal owns the keyboard (Escape would close it, P would not reach the page)
     expect(document.documentElement.dataset.presenter).toBe("0");
     click("presenter");
     expect(document.documentElement.dataset.presenter).toBe("1");
@@ -309,6 +310,7 @@ describe("presenter mode and the talk track", () => {
   });
   test("Escape that closes the modal Sign in dialog does not also leave presenter mode", async () => {
     await mount();
+    click("mode-modal-ok"); // the Real-or-mock modal would take that Escape first
     click("presenter");
     await screen.findByTestId("talk-track-dialog");
     click("sign-in");

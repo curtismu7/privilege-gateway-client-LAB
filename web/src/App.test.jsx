@@ -47,6 +47,7 @@ describe("shell and layout", () => {
 
   test("the rail names the gateway identity (one source) and offers exactly the three doors, one tab stop, arrow keys", async () => {
     await mount();
+    click("mode-modal-ok"); // an open modal owns the keyboard: close it before pressing keys
     expect(tid("gateway-identity-name")).toHaveTextContent("aidemo");
     expect(tid("gateway-identity")).toHaveTextContent("Identity the gateway evaluated");
     const radios = within(tid("door-picker")).getAllByRole("radio");
@@ -75,7 +76,7 @@ describe("shell and layout", () => {
     vi.stubGlobal("fetch", fetchFrom(t.api));
     render(<App />);
     expect(await screen.findByTestId("boot-error")).toHaveTextContent(/could not be reached/);
-    expect(tid("mode-modal")).toHaveAttribute("data-mode", "mock"); // an unknown mode reads as MOCK, the cautious label
+    expect(screen.queryByTestId("mode-modal")).toBeNull(); // an unknown mode shows no modal at all: never a MOCK the page cannot back
     expect(screen.queryByTestId("sim-banner")).toBeNull();
   });
 });
@@ -107,6 +108,9 @@ describe("Real-or-mock modal", () => {
     expect(tid("mode-modal")).toHaveTextContent("REAL");
     expect(tid("mode-modal")).toHaveTextContent(/observed \(read from the answer\) or inferred/);
     expect(tid("mode-modal")).toHaveTextContent(/https:\/\/gateway\.example/);
+    expect(tid("mode-modal")).toHaveTextContent(/page sign-in goes to PingOne/);
+    expect(tid("mode-modal")).toHaveTextContent(/real Claude agent .* only when its key is set/);
+    expect(tid("mode-modal")).toHaveTextContent(/stories S04 to S06 are Mock only/);
     click("mode-modal-ok");
     fireEvent.change(tid("mode-select"), { target: { value: "mock" } });
     await waitFor(() => expect(tid("mode-status")).toHaveAttribute("data-source", "mock"));

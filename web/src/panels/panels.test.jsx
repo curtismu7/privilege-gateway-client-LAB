@@ -67,6 +67,7 @@ describe("the evidence tab row", () => {
 
   test("the tablist follows the WAI-ARIA keyboard model: arrows and Home/End move between tabs", async () => {
     await mount();
+    fireEvent.click(tid("mode-modal-ok")); // an open modal owns the keyboard: close it before pressing keys
     fireEvent.keyDown(tid("etab-reel"), { key: "ArrowRight" });
     expect(tid("etab-tokens")).toHaveAttribute("aria-selected", "true");
     fireEvent.keyDown(tid("etab-tokens"), { key: "End" });

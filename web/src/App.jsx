@@ -26,7 +26,7 @@ import { cardFor, runLook } from "./verdictView.js";
 // The Real-or-mock modal (shared mode-modal) replaces the long simulation banner. The Real line names the gateway origin when the server reports one.
 export const modeLines = (origin) => ({
   mock: "Everything here is simulated inside this lab's own process: the gateway, its three doors, the tools, the tokens and the identities. Nothing leaves this machine, and held calls, scenarios and the agent chat are simulated too.",
-  real: `Calls go to the gateway named in this lab's own settings${origin ? ` (${origin})` : ""}, with the agent key kept for the chosen door on this server. The gateway does not report its own checks, so each decision here is observed (read from the answer) or inferred (concluded from it).`,
+  real: `Calls go to the gateway named in this lab's own settings${origin ? ` (${origin})` : ""}, with the agent key kept for the chosen door on this server, and the page sign-in goes to PingOne; the Chat tab runs a real Claude agent (the Anthropic API or the Privilege LLM gateway) only when its key is set. The gateway does not report its own checks, so each decision here is observed (read from the answer) or inferred (concluded from it); stories S04 to S06 are Mock only.`,
 });
 
 // Why a redirect sign-in came back without signing in, in words (the code comes from this lab's own /callback, never from PingOne's page).
@@ -140,7 +140,7 @@ export default function App() {
   // ONE walkthrough over the hops of the latest run: the movie reel, the token sequence and the sequence view all follow it.
   const stepper = useRunStepper(lab.lastRun?.hops, lab.lastRun?.verdict?.id);
 
-  // Presenter mode (rule 3): larger type, the banner stays, the talk track and the Movie reel are arranged side by side. On from the lab's own
+  // Presenter mode (rule 3): larger type, the Source line stays, the talk track and the Movie reel are arranged side by side. On from the lab's own
   // setting (PGC_PRESENTER=1) or ?presenter=1, and the P key toggles it.
   const urlPresenter = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("presenter") === "1";
   const [present, setPresent] = useState(urlPresenter);
@@ -280,8 +280,8 @@ export default function App() {
   );
 
   // One element for both returns below, so the modal never remounts (and loses a click or focus) when the lab finishes loading. Held while the lab is loading
-  // so a Real lab never flashes MOCK first; a load error reads as MOCK, the cautious label.
-  const modal = <ModeModal key="mode-modal" mode={source} lines={modeLines(source === "real" ? lab.info?.gateway?.origin : null)} suppress={lab.boot === "loading"} storageKey="pgc-mode" />;
+  // so a Real lab never flashes MOCK first; mode={null} (nothing shown) until /api/info has answered and when it failed, so no "Got it" is spent on a mode the page does not know.
+  const modal = <ModeModal key="mode-modal" mode={lab.info?.source ?? null} lines={modeLines(source === "real" ? lab.info?.gateway?.origin : null)} suppress={lab.boot === "loading"} storageKey="pgc-mode" />;
 
   if (lab.boot !== "ready") {
     return (
