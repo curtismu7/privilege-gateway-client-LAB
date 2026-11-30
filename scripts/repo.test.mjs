@@ -11,7 +11,7 @@ const rel = (p) => path.relative(root, p).split(path.sep).join('/');
 // Files copied byte for byte from the shared repo (pinned elsewhere). Their comments may name other projects by design.
 const VENDORED = [
   /^server\/src\/(health|doctor|trace|shelfLink|gatewayTrace|gatewayReal)\.js$/, /^server\/src\/(vendor|pins)\//,
-  /^web\/src\/(standalone-ui\.css|safeText\.js|safeText\.sha256)$/, /^web\/src\/(top-menu|floating-dialog|evidence|gateway-trace|diagram-kit)\//,
+  /^web\/src\/(standalone-ui\.css|safeText\.js|safeText\.sha256)$/, /^web\/src\/(top-menu|floating-dialog|evidence|gateway-trace|diagram-kit|agent-run)\//,
   /^web\/src\/components\/(JsonPane|VerifyMark|ShelfLink)/,
   /^scripts\/(check-ui-standard\.sh|check-no-ai-attribution\.sh|check-token-decode\.mjs)$/,
   /^package-lock\.json$/,

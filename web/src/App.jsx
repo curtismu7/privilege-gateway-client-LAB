@@ -7,7 +7,7 @@ import IdentityRail from "./IdentityRail.jsx";
 import ToolsTab from "./ToolsTab.jsx";
 import ArgsTab from "./ArgsTab.jsx";
 import EvidenceTab from "./EvidenceTab.jsx";
-import ChatTab from "./ChatTab.jsx";
+import AgentRunTab from "./AgentRunTab.jsx";
 import SignIn from "./SignIn.jsx";
 import StoryPanel from "./StoryPanel.jsx";
 import ModeStatus from "./ModeStatus.jsx";
@@ -25,8 +25,8 @@ import { cardFor, runLook } from "./verdictView.js";
 
 // The Real-or-mock modal (shared mode-modal) replaces the long simulation banner. The Real line names the gateway origin when the server reports one.
 export const modeLines = (origin) => ({
-  mock: "Everything here is simulated inside this lab's own process: the gateway, its three doors, the tools, the tokens and the identities. Nothing leaves this machine, and held calls, scenarios and the agent chat are simulated too.",
-  real: `Calls go to the gateway in this lab's own settings${origin ? ` (${origin})` : ""}; page sign-in goes to PingOne, and Chat calls a real Claude agent only when its key is set. The gateway does not report its own checks, so each decision is observed (read from the answer) or inferred; stories S04 to S06 are Mock only.`,
+  mock: "Everything here is simulated inside this lab's own process: the gateway, its three doors, the tools, the tokens and the identities. Nothing leaves this machine, and held calls, scenarios and the agent are simulated too.",
+  real: `Calls go to the gateway in this lab's own settings${origin ? ` (${origin})` : ""}; page sign-in goes to PingOne when it is configured, and the agent is a real Claude agent only when its key is set. The gateway does not report its own checks, so each decision is observed (read from the answer) or inferred; stories S04 to S06 are Mock only.`,
 });
 
 // Why a redirect sign-in came back without signing in, in words (the code comes from this lab's own /callback, never from PingOne's page).
@@ -40,9 +40,9 @@ const SIGNIN_ERROR = {
   signin_busy: "Too many sign-ins are in progress on this lab right now. Try Sign in again in a few minutes.",
 };
 const TALK_KEY = "pgc.panel.talk";
-// Agent chat is first and the tab the lab opens on (owner 2026-11-23): the demo starts by talking to the agent.
+// Agent run is first and the tab the lab opens on (owner 2026-11-23, then 2026-11-28): the demo starts by talking to the agent, with the evidence beside it.
 const TABS = [
-  { id: "chat", label: "Agent chat" },
+  { id: "agent", label: "Agent run" },
   { id: "tools", label: "Tools" },
   { id: "args", label: "Arguments and response" },
   { id: "evidence", label: "Evidence" },
@@ -109,7 +109,7 @@ export default function App() {
   const lab = useLab();
   const content = useContent();
   const { theme, setTheme, fontSize, setFontSize } = useTheme();
-  const [tab, setTab] = useState("chat");
+  const [tab, setTab] = useState("agent");
   const [railOpen, setRailOpen] = useState(false);
   const [railW, setRailW] = useState(() => {
     const saved = typeof window !== "undefined" && window.localStorage.getItem("pgc.railW");
@@ -139,6 +139,11 @@ export default function App() {
   const filterRef = useRef(null);
   // ONE walkthrough over the hops of the latest run: the movie reel, the token sequence and the sequence view all follow it.
   const stepper = useRunStepper(lab.lastRun?.hops, lab.lastRun?.verdict?.id);
+  // The moved Diagram boxes belong to the page, so the Agent run tab and the Evidence row draw the same arrangement.
+  const [boxes, setBoxes] = useState({});
+  const moveBox = (id, p) => setBoxes((b) => ((b[id]?.x === p.x && b[id]?.y === p.y) ? b : { ...b, [id]: { x: p.x, y: p.y } }));
+  const resetBoxes = () => setBoxes({});
+  const [evView, setEvView] = useState("reel"); // the Evidence row's view on show, kept while the Agent run tab hides the row
 
   // Presenter mode (rule 3): larger type, the Source line stays, the talk track and the Movie reel are arranged side by side. On from the lab's own
   // setting (PGC_PRESENTER=1) or ?presenter=1, and the P key toggles it.
@@ -241,13 +246,13 @@ export default function App() {
   const resetAll = async () => {
     const ok = await lab.reset();
     if (!ok) return;
-    stepper.reset();
+    stepper.reset(); resetBoxes(); setEvView("reel");
     try { Object.keys(window.localStorage).filter((k) => k.startsWith("pgc.panel.")).forEach((k) => window.localStorage.removeItem(k)); } catch { /* nothing stored */ }
     setActiveStory(null); syncUrl(null); setUrlNote(workspace.problem);
     setTalkOpen(false); setTalkSeen(false); setTalkAt(null);
     setPresent(urlPresenter || content.presenter);
     setPanelGen((g) => g + 1);
-    setTab("chat");
+    setTab("agent");
   };
 
   // The verdict word takes focus when a run finishes (not on first load): a counter changes once per finished run.
@@ -258,7 +263,7 @@ export default function App() {
   const source = lab.info?.source ?? "mock";
   const modeProps = lab.info ? {
     value: lab.info.source,
-    onChange: async (v) => { const ok = await lab.setMode(v); setTab("chat"); if (ok) setDockGen((g) => g + 1); },
+    onChange: async (v) => { const ok = await lab.setMode(v); setTab("agent"); if (ok) { setDockGen((g) => g + 1); resetBoxes(); setEvView("reel"); } },
     realAvailable: lab.info.realAvailable,
     realHint: lab.info.realReason ?? "Real is not configured. Add this lab's own .env settings and restart; Mock keeps working.",
   } : undefined;
@@ -339,19 +344,23 @@ export default function App() {
           onPointerDown={(e) => { e.preventDefault(); railDragging.current = true; document.body.style.cursor = "col-resize"; document.body.style.userSelect = "none"; }}
         />
         <div className="pgc-stage">
-          <VerdictCard card={card} onAction={onAction} focusSignal={focusSignal} />
+          {tab !== "agent" && <VerdictCard card={card} onAction={onAction} focusSignal={focusSignal} />}
           <StoryPanel stories={content.stories} info={lab.info} lastRun={lab.lastRun} activeId={activeStory} onSelect={selectStory} onRun={runStory} busy={lab.busy}
             error={content.error} urlNote={urlNote} vertical={content.customer?.verticals.find((v) => v.id === content.vertical)?.label} />
           <Tabs tab={tab} onTab={setTab} look={runLook(lab.lastRun)}>
             <Panel id="tools" tab={tab}><ToolsTab lab={lab} onPick={pick} filterRef={filterRef} onDiscover={() => lab.discover()} onRunByName={(n) => lab.callTool(n, {})} /></Panel>
             <Panel id="args" tab={tab}><ArgsTab lab={lab} tool={selected} onBack={() => setTab("tools")} /></Panel>
-            <Panel id="evidence" tab={tab}><EvidenceTab lab={lab} /></Panel>
-            <Panel id="chat" tab={tab}><ChatTab key={`${source}:${lab.door}`} lab={lab} stepper={stepper} /></Panel>
+            <Panel id="evidence" tab={tab}>{tab === "evidence" && <EvidenceTab lab={lab} />}</Panel>
+            {/* Kept mounted for the life of the page (turns and the reveal survive a tab switch); a mode, door or Reset starts it over. */}
+            <Panel id="agent" tab={tab}>
+              <AgentRunTab key={`${source}:${lab.door}:${panelGen}`} lab={lab} stepper={stepper} active={tab === "agent"} boxes={boxes} onMoveBox={moveBox} onResetBoxes={resetBoxes}
+                verdictCard={<VerdictCard card={card} onAction={onAction} focusSignal={0} />} evidenceDetail={tab === "agent" ? <EvidenceTab lab={lab} /> : null} />
+            </Panel>
           </Tabs>
         </div>
       </div>
       <SignIn mode={source} isOpen={signinOpen} onClose={() => setSigninOpen(false)} lab={lab} />
-      <EvidenceTabs key={`${panelGen}-${dockGen}`} run={lab.lastRun} stepper={stepper} presenter={present} />
+      {tab !== "agent" && <EvidenceTabs key={`${panelGen}-${dockGen}`} run={lab.lastRun} stepper={stepper} presenter={present} boxes={boxes} onMoveBox={moveBox} onResetBoxes={resetBoxes} view={evView} onView={setEvView} />}
       {talkSeen && (
         <TalkTrack key={`talk-${panelGen}`} isOpen={talkOpen} onClose={() => setTalkOpen(false)} storageKey={TALK_KEY} place={talkAt}
           title={`Talk track${content.customer ? ` · ${content.customer.verticals.find((v) => v.id === content.vertical)?.label ?? ""}` : ""}`}

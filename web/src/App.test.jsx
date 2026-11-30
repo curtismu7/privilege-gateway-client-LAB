@@ -39,10 +39,15 @@ describe("shell and layout", () => {
     expect(tid("mode-select")).toHaveValue("mock");
     expect(tid("mode-select").querySelector('[data-testid="mode-real"]')).toBeDisabled();
     expect(tid("mode-select").querySelector('[data-testid="mode-real"]').title).toMatch(/not configured/i);
-    const stage = document.querySelector(".pgc-stage");
-    expect(stage.firstElementChild).toBe(tid("verdict-card"));
+    // The verdict leads the stage on the Tools, Arguments and Evidence tabs; on the Agent run tab (the default) it is the first thing in the evidence column's
+    // children, so there is exactly one verdict card and one h1 on every tab.
+    expect(within(tid("evidence-column")).getByTestId("verdict-card")).toBeInTheDocument();
     expect(document.querySelectorAll("h1")).toHaveLength(1);
     expect(word()).toBe("Ready");
+    click("tab-tools");
+    expect(document.querySelector(".pgc-stage").firstElementChild).toBe(tid("verdict-card"));
+    expect(document.querySelectorAll("h1")).toHaveLength(1);
+    expect(screen.queryByTestId("evidence-column")).toBeNull();
   });
 
   test("the rail names the gateway identity (one source) and offers exactly the three doors, one tab stop, arrow keys", async () => {
@@ -89,7 +94,7 @@ describe("Real-or-mock modal", () => {
     expect(modal).toHaveTextContent("MOCK");
     expect(modal).toHaveTextContent(/simulated inside this lab's own process/);
     expect(modal).toHaveTextContent(/Nothing leaves this machine/);
-    expect(modal).toHaveTextContent(/held calls, scenarios and the agent chat are simulated too/);
+    expect(modal).toHaveTextContent(/held calls, scenarios and the agent are simulated too/);
     expect(document.querySelector("main").contains(modal)).toBe(false); // rendered after </main>
     click("mode-modal-ok");
     expect(screen.queryByTestId("mode-modal")).toBeNull();
@@ -108,8 +113,8 @@ describe("Real-or-mock modal", () => {
     expect(tid("mode-modal")).toHaveTextContent("REAL");
     expect(tid("mode-modal")).toHaveTextContent(/observed \(read from the answer\) or inferred/);
     expect(tid("mode-modal")).toHaveTextContent(/https:\/\/gateway\.example/);
-    expect(tid("mode-modal")).toHaveTextContent(/page sign-in goes to PingOne/);
-    expect(tid("mode-modal")).toHaveTextContent(/Chat calls a real Claude agent only when its key is set/);
+    expect(tid("mode-modal")).toHaveTextContent(/page sign-in goes to PingOne when it is configured/);
+    expect(tid("mode-modal")).toHaveTextContent(/the agent is a real Claude agent only when its key is set/);
     expect(tid("mode-modal")).toHaveTextContent(/stories S04 to S06 are Mock only/);
     click("mode-modal-ok");
     fireEvent.change(tid("mode-select"), { target: { value: "mock" } });
@@ -319,11 +324,11 @@ describe("agent chat", () => {
   test("a clearly labelled SIMULATED agent that reads the message and never gives one canned answer", async () => {
     await mount();
     door("lab-banking-limited");
-    click("tab-chat");
+    click("tab-agent");
     expect(tid("chat-sim-note")).toHaveTextContent(/^SIMULATED agent/);
     const say = async (text) => {
-      fireEvent.change(tid("chat-input"), { target: { value: text } });
-      click("chat-send");
+      fireEvent.change(tid("composer-input"), { target: { value: text } });
+      click("composer-send");
       await waitFor(() => expect(screen.queryByTestId("chat-thinking")).toBeNull());
       const replies = screen.getAllByTestId("msg-agent");
       return replies[replies.length - 1].textContent;
@@ -349,9 +354,9 @@ describe("agent chat", () => {
   test("on a blocked door the agent says it was blocked", async () => {
     await mount();
     door("lab-banking-blocked");
-    click("tab-chat");
-    fireEvent.change(tid("chat-input"), { target: { value: "list my tools" } });
-    click("chat-send");
+    click("tab-agent");
+    fireEvent.change(tid("composer-input"), { target: { value: "list my tools" } });
+    click("composer-send");
     await waitFor(() => expect(screen.getAllByTestId("msg-agent")).toHaveLength(1));
     expect(tid("msg-agent")).toHaveTextContent(/could not list/);
     expect(tid("msg-agent")).toHaveTextContent("Blocked by policy");
@@ -391,7 +396,7 @@ describe("Real mode", () => {
     expect(tid("gateway-identity")).toHaveTextContent("Identity declared by this lab's settings");
     expect(within(tid("door-picker")).getAllByRole("radio")).toHaveLength(1);
     expect(tid("scenario-select")).toBeDisabled();
-    click("tab-chat");
+    click("tab-agent");
     // No agent key in this lab's settings: the real agent says what to set, and points at the Tools tab.
     expect(tid("chat-real-off")).toHaveTextContent(/PGC_ANTHROPIC_API_KEY/);
     expect(tid("chat-real-off")).toHaveTextContent(/Tools tab/);
@@ -429,11 +434,11 @@ describe("Real agent chat", () => {
       steps: [{ kind: "discover", run: disc }, { kind: "call", tool: "who_has_role", args: { role: "prod-db-admin" }, run: call }, { kind: "call", tool: "sensitive_holdings", args: { account_id: "x" }, run: blocked }] };
     await mount({ env: AGENT_ENV, hooks: { "/api/agent": (body) => { sent.push(body); return reply; } } });
     await toReal();
-    click("tab-chat");
+    click("tab-agent");
     expect(tid("chat-real-note")).toHaveTextContent(/REAL agent/);
     expect(tid("chat-real-note")).toHaveTextContent(/claude-sonnet-5-5/);
-    fireEvent.change(tid("chat-input"), { target: { value: "who holds prod-db-admin?" } });
-    click("chat-send");
+    fireEvent.change(tid("composer-input"), { target: { value: "who holds prod-db-admin?" } });
+    click("composer-send");
     await screen.findByText(/Two people hold prod-db-admin/);
     expect(sent).toHaveLength(1);
     expect(sent[0]).toEqual({ door: "lab-banking-full", messages: [{ role: "user", text: "who holds prod-db-admin?" }] });
@@ -445,8 +450,8 @@ describe("Real agent chat", () => {
     click(chips[1]);
     await waitWord(call.verdict.word);
     // A second message carries the earlier turn as text.
-    fireEvent.change(tid("chat-input"), { target: { value: "and who else?" } });
-    click("chat-send");
+    fireEvent.change(tid("composer-input"), { target: { value: "and who else?" } });
+    click("composer-send");
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1].messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
   });
@@ -457,9 +462,9 @@ describe("Real agent chat", () => {
       steps: [{ kind: "discover", run: disc }, { kind: "call", tool: "sensitive_holdings", args: { account_id: "x" }, run: blocked, unlisted: true }] };
     await mount({ env: AGENT_ENV, hooks: { "/api/agent": () => reply } });
     await toReal();
-    click("tab-chat");
-    fireEvent.change(tid("chat-input"), { target: { value: "call sensitive_holdings" } });
-    click("chat-send");
+    click("tab-agent");
+    fireEvent.change(tid("composer-input"), { target: { value: "call sensitive_holdings" } });
+    click("composer-send");
     await screen.findByText(/The gateway refused it/);
     expect(screen.getAllByTestId("chat-step-call")[0]).toHaveTextContent(/did not list: sensitive_holdings/);
     expect(screen.getAllByTestId("chat-step-chip")[1]).toHaveAttribute("data-verdict", "blocked");
@@ -469,13 +474,13 @@ describe("Real agent chat", () => {
     const sent = [];
     await mount({ env: AGENT_ENV, hooks: { "/api/agent": (body) => { sent.push(body); throw Object.assign(new Error("The real agent runs in Real only."), { status: 409, code: "agent_real_only" }); } } });
     await toReal();
-    click("tab-chat");
-    fireEvent.change(tid("chat-input"), { target: { value: "hi" } });
-    click("chat-send");
+    click("tab-agent");
+    fireEvent.change(tid("composer-input"), { target: { value: "hi" } });
+    click("composer-send");
     await screen.findByText(/This lab could not run the agent/);
     expect(screen.getAllByTestId("msg-agent")[0]).toHaveAttribute("data-stopped", "lab-error");
-    fireEvent.change(tid("chat-input"), { target: { value: "again" } });
-    click("chat-send");
+    fireEvent.change(tid("composer-input"), { target: { value: "again" } });
+    click("composer-send");
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1].messages).toEqual([{ role: "user", text: "hi" }, { role: "user", text: "again" }]);
   });
@@ -554,7 +559,7 @@ describe("Real agent chat", () => {
   test("the Real agent note names the Privilege LLM gateway when the agent goes through it", async () => {
     await mount({ env: { ...REAL_ENV, PGC_LLM_GATEWAY_URL: "https://llm-gw.example", PGC_LLM_VIRTUAL_KEY: "test-only-llm-key", PGC_AGENT_MODEL: "claude-sonnet-4-5" } });
     await toReal();
-    click("tab-chat");
+    click("tab-agent");
     expect(tid("chat-real-note")).toHaveTextContent(/through the Privilege LLM gateway/);
     expect(tid("chat-real-note")).not.toHaveTextContent(/Anthropic API/);
   });
@@ -581,31 +586,40 @@ describe("Real agent chat", () => {
 });
 
 describe("Agent chat first, prompts and inline evidence (owner 2026-11-23)", () => {
-  test("Agent chat is the first tab and the one the lab opens on", async () => {
+  test("Agent run is the first tab and the one the lab opens on; every old tab still opens", async () => {
     await mount();
     const tabs = within(screen.getByRole("tablist", { name: "Details" })).getAllByRole("tab");
-    expect(tabs[0]).toHaveAttribute("data-testid", "tab-chat");
-    expect(tid("tab-chat")).toHaveAttribute("aria-selected", "true");
-    expect(tid("chat-panel")).toBeInTheDocument();
+    expect(tabs.map((t) => t.getAttribute("data-testid"))).toEqual(["tab-agent", "tab-tools", "tab-args", "tab-evidence"]);
+    expect(tabs[0]).toHaveTextContent("Agent run");
+    expect(tid("tab-agent")).toHaveAttribute("aria-selected", "true");
+    expect(tid("composer-input")).toBeInTheDocument();
+    expect(tid("evidence-column")).toBeInTheDocument();
+    for (const id of ["tools", "args", "evidence"]) {
+      click(`tab-${id}`);
+      expect(tid(`tab-${id}`)).toHaveAttribute("aria-selected", "true");
+      expect(tid(`panel-${id}`)).not.toHaveAttribute("hidden");
+    }
   });
 
-  test("the prompt dropdown fills the message without sending it; Mock and Real have their own lists", async () => {
+  test("the prompt dropdown fills the message without sending it; Mock and Real have their own lists (the other mode's prompts are not offered)", async () => {
     await mount({ env: AGENT_ENV, hooks: { "/api/agent": () => { throw new Error("must not send"); } } });
-    const options = within(tid("chat-prompts")).getAllByRole("option").map((o) => o.value).filter(Boolean);
-    expect(options).toEqual([...MOCK_PROMPTS]);
-    fireEvent.change(tid("chat-prompts"), { target: { value: "list my tools" } });
-    expect(tid("chat-input")).toHaveValue("list my tools");
-    expect(tid("chat-prompts")).toHaveValue("");
+    const options = within(tid("prompt-suggestions")).getAllByRole("option").map((o) => o.value).filter(Boolean);
+    for (const p of MOCK_PROMPTS) expect(options).toContain(p);
+    expect(options.length).toBeGreaterThanOrEqual(MOCK_PROMPTS.length + 6); // more than the six: three phrasings per intent
+    fireEvent.change(tid("prompt-suggestions"), { target: { value: "list my tools" } });
+    expect(tid("composer-input")).toHaveValue("list my tools");
     expect(screen.queryAllByTestId("msg-you")).toHaveLength(0);
     await toReal();
-    click("tab-chat");
-    expect(within(tid("chat-prompts")).getAllByRole("option").map((o) => o.value).filter(Boolean)).toEqual([...REAL_PROMPTS]);
+    click("tab-agent");
+    const real = within(tid("prompt-suggestions")).getAllByRole("option").map((o) => o.value).filter(Boolean);
+    for (const p of REAL_PROMPTS) expect(real).toContain(p);
+    for (const p of MOCK_PROMPTS) expect(real).not.toContain(p); // the simulated agent's words are not offered to the Claude agent
   });
 
   test("Mock: a reply's Evidence opens the verdict and the reel of that run inline; a frame walks the page's one walkthrough", async () => {
     await mount();
-    fireEvent.change(tid("chat-input"), { target: { value: "list my tools" } });
-    click("chat-send");
+    fireEvent.change(tid("composer-input"), { target: { value: "list my tools" } });
+    click("composer-send");
     await waitWord("Allowed");
     click(await screen.findByTestId("chat-evidence-toggle"));
     const ev = tid("chat-evidence");
@@ -622,9 +636,9 @@ describe("Agent chat first, prompts and inline evidence (owner 2026-11-23)", () 
     const reply = { source: "real", simulated: false, model: "claude-sonnet-5-5", by: "model", stopped: "done", reply: "Three calls made for the walkthrough test.", steps: [{ kind: "discover", run: disc }, { kind: "call", tool: "who_has_role", args: {}, run: call }, { kind: "call", tool: "sensitive_holdings", args: {}, run: blocked }] };
     await mount({ env: AGENT_ENV, hooks: { "/api/agent": () => reply } });
     await toReal();
-    click("tab-chat");
-    fireEvent.change(tid("chat-input"), { target: { value: "go" } });
-    click("chat-send");
+    click("tab-agent");
+    fireEvent.change(tid("composer-input"), { target: { value: "go" } });
+    click("composer-send");
     await screen.findByText("Three calls made for the walkthrough test.");
     await waitWord(blocked.verdict.word);
     click(screen.getAllByTestId("chat-evidence-toggle")[1]); // the who_has_role call, not the page's current run

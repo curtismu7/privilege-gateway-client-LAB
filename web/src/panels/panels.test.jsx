@@ -22,7 +22,10 @@ const mount = async (opts) => {
   vi.stubGlobal("fetch", fetchFrom(t.api));
   render(<App />);
   await screen.findByTestId("verdict-card");
+  fireEvent.click(tid("tab-tools")); // the Evidence row is under the Tools, Arguments and Evidence tabs; the Agent run tab (the default) draws the shared evidence column instead
 };
+// A mode switch or Reset returns the page to the Agent run tab; go back to where the row is.
+const backToRow = async () => { await waitFor(() => expect(tid("tab-agent")).toHaveAttribute("aria-selected", "true")); fireEvent.click(tid("tab-tools")); };
 const tid = (x) => screen.getByTestId(x);
 const click = (x) => fireEvent.click(typeof x === "string" ? tid(x) : x);
 const word = () => tid("verdict-word").textContent;
@@ -245,6 +248,7 @@ describe("switching mode or resetting with the views on", () => {
     expect(tid("evidence-counter")).toHaveTextContent("Message 1 of 8");
     fireEvent.change(tid("mode-select"), { target: { value: "real" } });
     await waitFor(() => expect(tid("mode-status")).toHaveAttribute("data-source", "real"));
+    await backToRow();
     expect(tid("evidence-counter")).toHaveTextContent("No run yet");
     view("tokens");
     expect(tid("tokens-none")).toBeInTheDocument();
@@ -256,6 +260,7 @@ describe("switching mode or resetting with the views on", () => {
     click(within(seq).getByTestId("step-next"));
     expect(tid("evidence-counter")).toHaveTextContent("Message 1 of");
     click("reset");
+    await backToRow();
     await waitFor(() => expect(tid("evidence-counter")).toHaveTextContent("No run yet"));
     click("etab-sequence");
     expect(tid("sequence-none")).toBeInTheDocument();

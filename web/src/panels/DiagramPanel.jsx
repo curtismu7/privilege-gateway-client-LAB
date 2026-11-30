@@ -7,7 +7,7 @@ import { visible } from "../safeText.js";
 // Diagram panel: how a tool call travels, as a ReactFlow box diagram drawn from diagram-studio data (diagrams/pgc-call-path.json). It follows the ONE
 // walkthrough: the hop in focus lights its arrow (steps[].hop in the data names the hop kind), and the run's own path and outcome stay marked. Boxes are
 // movable (the places are kept by the dock, so closing and reopening the panel keeps them); Reset puts them back. Props only: a popped-out panel has no context.
-export default function DiagramPanel({ run, stepper, live, diagram: given, boxes, onMoveBox, onResetBoxes }) {
+export default function DiagramPanel({ run, stepper, live, diagram: given, boxes, onMoveBox, onResetBoxes, compact = false }) {
   const diagram = useMemo(() => given ?? callPathDiagram(), [given]);
   const [open, setOpen] = useState(null);
   const [refit, setRefit] = useState(0);
@@ -15,6 +15,8 @@ export default function DiagramPanel({ run, stepper, live, diagram: given, boxes
   const moved = boxes ?? localMoved;
   const onMove = useCallback((id, p) => (onMoveBox ? onMoveBox(id, p) : setLocalMoved((m) => ({ ...m, [id]: { x: p.x, y: p.y } }))), [onMoveBox]);
   const reset = () => { stepper.reset(); (onResetBoxes ?? (() => setLocalMoved({})))(); setOpen(null); setRefit((r) => r + 1); };
+  // In the Agent run tab (compact) the evidence column owns the walk, so there is no second stepper bar; only the boxes go back (the walk is not touched).
+  const resetBoxesOnly = () => { (onResetBoxes ?? (() => setLocalMoved({})))(); setOpen(null); setRefit((r) => r + 1); };
   const hops = run?.hops ?? [];
   const hop = stepper.selected != null ? hops.find((h) => h.n === stepper.selected) : null;
   const at = hop && diagram ? stepForHop(diagram, hop) : -1;
@@ -24,7 +26,9 @@ export default function DiagramPanel({ run, stepper, live, diagram: given, boxes
   if (!diagram) return <p className="pgc-emptynote" data-testid="dg-missing">The call-path diagram data could not be loaded.</p>;
   return (
     <div className="pgc-pane pgc-pane--fill" data-testid="panel-diagram-body">
-      <StepperBar stepper={stepper} live={live} onReset={reset} />
+      {compact
+        ? <p className="pgc-dgnote"><button type="button" className="pgc-linkbtn" onClick={resetBoxesOnly} disabled={movedCount === 0} data-testid="dg-reset-boxes">Reset boxes</button></p>
+        : <StepperBar stepper={stepper} live={live} onReset={reset} />}
       <div className="pgc-dgnow" data-testid="dg-now" aria-live="off" title={caption}>
         {hop ? (
           step

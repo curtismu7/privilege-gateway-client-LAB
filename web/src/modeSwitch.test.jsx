@@ -17,6 +17,7 @@ describe("a Mock/Real switch and the evidence views", () => {
     vi.stubGlobal("fetch", fetchFrom(t.api));
     render(<App />);
     await screen.findByTestId("verdict-card");
+    fireEvent.click(tid("tab-tools")); // the Evidence row is under the other tabs; the default Agent run tab draws the shared evidence column
     fireEvent.click(tid("action-discover"));
     await waitFor(() => expect(tid("verdict-word").textContent).toBe("Allowed"));
     fireEvent.click(tid("etab-reel"));
@@ -25,10 +26,14 @@ describe("a Mock/Real switch and the evidence views", () => {
     await waitFor(() => expect(tid("evidence-counter")).toHaveTextContent("Message 1 of"));
     fireEvent.change(tid("mode-select"), { target: { value: "real" } });
     await waitFor(() => expect(tid("mode-status")).toHaveAttribute("data-source", "real"));
+    await waitFor(() => expect(tid("tab-agent")).toHaveAttribute("aria-selected", "true")); // a switch returns to the Agent run tab
+    fireEvent.click(tid("tab-tools"));
     expect(tid("evidence-counter")).toHaveTextContent("No run yet");
     expect(within(tid("epanel-reel")).getByTestId("reel-none")).toBeInTheDocument();
     fireEvent.change(tid("mode-select"), { target: { value: "mock" } });
     await waitFor(() => expect(tid("mode-status")).toHaveAttribute("data-source", "mock"));
+    await waitFor(() => expect(tid("tab-agent")).toHaveAttribute("aria-selected", "true"));
+    fireEvent.click(tid("tab-tools"));
     expect(tid("evidence-counter")).toHaveTextContent("No run yet");
   });
 
@@ -37,10 +42,14 @@ describe("a Mock/Real switch and the evidence views", () => {
     vi.stubGlobal("fetch", fetchFrom(t.api));
     render(<App />);
     await screen.findByTestId("verdict-card");
+    fireEvent.click(tid("tab-tools"));
     fireEvent.click(tid("etab-reel"));
     await waitFor(() => expect(tid("epanel-reel")).toBeInTheDocument());
     fireEvent.change(tid("mode-select"), { target: { value: "real" } }); // the option is disabled in the page, but the handler must still be safe
     await new Promise((r) => setTimeout(r, 30));
+    // the page goes back to the Agent run tab (as it always did for a switch); the row and the view on show are where they were
+    await waitFor(() => expect(tid("tab-agent")).toHaveAttribute("aria-selected", "true"));
+    fireEvent.click(tid("tab-tools"));
     expect(tid("epanel-reel")).toBeInTheDocument();
   });
 

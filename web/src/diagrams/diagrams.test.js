@@ -150,7 +150,7 @@ describe("rule 17: nothing is hand-built", () => {
   const SRC = join(here, "..");
   const walk = (dir) => readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
-    if (n === "node_modules" || n === "diagram-kit") return []; // the vendored kit is pinned and has its own tests
+    if (n === "node_modules" || n === "diagram-kit" || n === "agent-run") return []; // the vendored kit and the vendored agent-run folder (its TopologyView draws from hops) are pinned and have their own tests
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
   const sources = walk(SRC).filter((p) => /\.(jsx?|mjs)$/.test(p) && !/\.test\.[jt]sx?$/.test(p));
