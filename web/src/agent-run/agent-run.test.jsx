@@ -191,12 +191,16 @@ describe("EvidenceColumn", () => {
     expect(screen.getByTestId("topology-canvas")).toBeInTheDocument();
   });
 
-  test("Movie reel as a view is the reel (no second strip under it); other views have the one-row strip", () => {
+  test("Movie reel as a view is the reel alone; sequence too (never both, owner 2026-11-29); the non-diagram views keep the strip", () => {
     render(<EvidenceColumn {...props} defaultView="reel" />);
-    expect(document.querySelectorAll(".rl").length).toBe(1);
+    expect(document.querySelectorAll(".rl").length).toBe(1); // reel as the view: its frames
+    expect(document.querySelector(".reel-vertical")).toBeNull(); // no strip under it
     fireEvent.click(screen.getByTestId("evtab-sequence"));
-    expect(document.querySelectorAll(".rl").length).toBe(1);
-    expect(document.querySelector(".reel-vertical")).not.toBeNull();
+    expect(document.querySelectorAll(".rl").length).toBe(0); // the reel is unmounted: never sequence + reel at once
+    expect(document.querySelector(".reel-vertical")).toBeNull();
+    fireEvent.click(screen.getByTestId("evtab-topology"));
+    expect(document.querySelector(".reel-vertical")).not.toBeNull(); // topology keeps the strip
+    expect(document.querySelectorAll(".rl").length).toBe(1); // and the strip's frames with it
   });
 
   test("controlled view: the lab owns it (Quick Config); null shows the no-view message", () => {
