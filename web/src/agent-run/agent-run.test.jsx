@@ -12,6 +12,9 @@ import { governanceOf } from "./governance";
 import { isParked } from "./smartScroll";
 import { runToJson, saveRun, REVOKE_MS } from "./runFile";
 import { UC1_RUN, UC1_DENY_RUN } from "../evidence/fixtures";
+// The agent's name comes from the LAB's fixtures (the shared component is lab-agnostic): the consent hop's request body names the acting agent.
+const AGENT_NAME = (() => { try { const c = UC1_RUN.find((h) => h.kind === "consent"); return c?.request?.body?.actor || "the agent"; } catch { return "the agent"; } })();
+const AGENT_TOKEN_LABEL = `${AGENT_NAME} gets its own token`;
 
 // React Flow (Topology) measures the DOM; jsdom has no layout, so give it the few browser APIs it reads.
 class RO { observe() {} unobserve() {} disconnect() {} }
@@ -253,7 +256,7 @@ describe("TokensView", () => {
     expect([...screen.getByLabelText("Tokens issued in this run, in order").querySelectorAll(".tk-chip__t b")].map((n) => n.textContent)).toEqual(["User token", "Agent token", "Delegated token"]);
     expect(screen.getByTestId("tokens-changed")).toHaveTextContent("aud, scope, client_id, act, azp");
     expect(screen.getByTestId("json-before").dataset.hot).toBe("aud,scope,client_id,act,azp");
-    expect(screen.getByTestId("json-after")).toHaveTextContent("concierge-agent");
+    expect(screen.getByTestId("json-after")).toHaveTextContent(AGENT_NAME);
     fireEvent.click(within(screen.getByLabelText("Tokens issued in this run, in order")).getAllByRole("button")[0]);
     expect(pick).toHaveBeenCalledWith(1);
   });
@@ -330,7 +333,7 @@ describe("1. the Now line", () => {
   test("working: the step and the engine's own words; a running step is not announced to a screen reader", () => {
     const n = nowOf(live());
     expect(n).toMatchObject({ state: "working", word: "Now", announce: "" });
-    expect(n.text).toBe("Step 3 of 8: concierge-agent gets its own token");
+    expect(n.text).toBe(`Step 3 of 8: ${AGENT_TOKEN_LABEL}`);
   });
   test("held, paused, done and stopped each say so, and the terminal ones are announced", () => {
     expect(nowOf(live({ playing: false, held: true }))).toMatchObject({ state: "held", word: "Waiting" });
@@ -351,7 +354,7 @@ describe("1. the Now line", () => {
   });
   test("the column shows the line; only held, done and stopped reach the status region", () => {
     const { rerender } = render(<AgentColumn agent={agent} now={nowOf(live())} />);
-    expect(screen.getByTestId("now-line")).toHaveTextContent("Now Step 3 of 8: concierge-agent gets its own token");
+    expect(screen.getByTestId("now-line")).toHaveTextContent(`Now Step 3 of 8: ${AGENT_TOKEN_LABEL}`);
     expect(screen.getByTestId("now-announce")).toBeEmptyDOMElement();
     rerender(<AgentColumn agent={agent} now={nowOf(live({ playing: false, done: true, shown: UC1_RUN, last: UC1_RUN[7] }))} />);
     expect(screen.getByTestId("now-announce")).toHaveTextContent("Done: 8 steps ran");
