@@ -88,6 +88,7 @@ const mount = async (opts) => {
   vi.stubGlobal("fetch", fetchFrom(t.api));
   const view = render(<App />);
   await screen.findByTestId("verdict-card");
+  fireEvent.click(tid("mode-modal-ok")); // the Real-or-mock modal opens the page and swallows keys: close it, as a person would
   return view;
 };
 const tid = (x) => screen.getByTestId(x);

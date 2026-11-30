@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import TopMenu from "./top-menu/TopMenu.jsx";
 import ShelfLink from "./components/ShelfLink.jsx";
-import SimulationBanner from "./Banner.jsx";
+import ModeModal from "./mode-modal/ModeModal.jsx";
 import VerdictCard from "./VerdictCard.jsx";
 import IdentityRail from "./IdentityRail.jsx";
 import ToolsTab from "./ToolsTab.jsx";
@@ -22,6 +22,12 @@ import { useRunStepper } from "./panels/useRunStepper.js";
 import { useLab } from "./useLab.js";
 import { useTheme } from "./useTheme.js";
 import { cardFor, runLook } from "./verdictView.js";
+
+// The Real-or-mock modal (shared mode-modal) replaces the long simulation banner. The Real line names the gateway origin when the server reports one.
+export const modeLines = (origin) => ({
+  mock: "Everything here is simulated inside this lab's own process: the gateway, its three doors, the tools, the tokens and the identities. Nothing leaves this machine, and held calls, scenarios and the agent are simulated too.",
+  real: `Calls go to the gateway in this lab's own settings${origin ? ` (${origin})` : ""}; page sign-in goes to PingOne when it is configured, and the agent is a real Claude agent only when its key is set. The gateway does not report its own checks, so each decision is observed (read from the answer) or inferred; stories S04 to S06 are Mock only.`,
+});
 
 // Why a redirect sign-in came back without signing in, in words (the code comes from this lab's own /callback, never from PingOne's page).
 const SIGNIN_ERROR = {
@@ -81,7 +87,7 @@ function skipToMain(e) {
   m?.focus();
   m?.scrollIntoView?.({ block: "start" });
 }
-function Shell({ children, topMenu, brand }) {
+function Shell({ children, topMenu, brand, modal }) {
   return (
     <>
       <a className="pgc-skip" href="#pgc-main" onClick={skipToMain} data-testid="skip-link">Skip to main content</a>
@@ -94,6 +100,7 @@ function Shell({ children, topMenu, brand }) {
         {topMenu}
       </header>
       <main className="pgc-main" id="pgc-main" tabIndex={-1}>{children}</main>
+      {modal}
     </>
   );
 }
@@ -138,7 +145,7 @@ export default function App() {
   const resetBoxes = () => setBoxes({});
   const [evView, setEvView] = useState("reel"); // the Evidence row's view on show, kept while the Agent run tab hides the row
 
-  // Presenter mode (rule 3): larger type, the banner stays, the talk track and the Movie reel are arranged side by side. On from the lab's own
+  // Presenter mode (rule 3): larger type, the Source line stays, the talk track and the Movie reel are arranged side by side. On from the lab's own
   // setting (PGC_PRESENTER=1) or ?presenter=1, and the P key toggles it.
   const urlPresenter = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("presenter") === "1";
   const [present, setPresent] = useState(urlPresenter);
@@ -277,10 +284,13 @@ export default function App() {
     </TopMenu>
   );
 
+  // One element for both returns below, so the modal never remounts (and loses a click or focus) when the lab finishes loading. Held while the lab is loading
+  // so a Real lab never flashes MOCK first; mode={null} (nothing shown) until /api/info has answered and when it failed, so no "Got it" is spent on a mode the page does not know.
+  const modal = <ModeModal key="mode-modal" mode={lab.info?.source ?? null} lines={modeLines(source === "real" ? lab.info?.gateway?.origin : null)} suppress={lab.boot === "loading"} storageKey="pgc-mode" />;
+
   if (lab.boot !== "ready") {
     return (
-      <Shell topMenu={topMenu} brand={brand}>
-        <SimulationBanner source="mock" />
+      <Shell topMenu={topMenu} brand={brand} modal={modal}>
         {lab.boot === "loading"
           ? <p className="pgc-note" data-testid="boot-loading">Loading…</p>
           : (
@@ -315,8 +325,7 @@ export default function App() {
   const pick = (name) => { lab.setSelectedTool(name); setTab("args"); };
 
   return (
-    <Shell topMenu={topMenu} brand={brand}>
-      <SimulationBanner source={source} origin={source === "real" ? lab.info.gateway?.origin : null} />
+    <Shell topMenu={topMenu} brand={brand} modal={modal}>
       <ModeStatus info={lab.info} signedIn={lab.me?.source === "real-login"} />
       {signinError && (
         <p className="pgc-note pgc-note--hold" role="alert" data-testid="signin-error">{SIGNIN_ERROR[signinError] ?? "The sign-in did not complete. Try Sign in again."}</p>

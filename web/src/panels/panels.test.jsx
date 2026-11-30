@@ -70,6 +70,7 @@ describe("the evidence tab row", () => {
 
   test("the tablist follows the WAI-ARIA keyboard model: arrows and Home/End move between tabs", async () => {
     await mount();
+    fireEvent.click(tid("mode-modal-ok")); // an open modal owns the keyboard: close it before pressing keys
     fireEvent.keyDown(tid("etab-reel"), { key: "ArrowRight" });
     expect(tid("etab-tokens")).toHaveAttribute("aria-selected", "true");
     fireEvent.keyDown(tid("etab-tokens"), { key: "End" });
@@ -246,7 +247,7 @@ describe("switching mode or resetting with the views on", () => {
     click(within(reel).getByTestId("step-next"));
     expect(tid("evidence-counter")).toHaveTextContent("Message 1 of 8");
     fireEvent.change(tid("mode-select"), { target: { value: "real" } });
-    await waitFor(() => expect(tid("sim-banner")).toHaveAttribute("data-state", "live"));
+    await waitFor(() => expect(tid("mode-status")).toHaveAttribute("data-source", "real"));
     await backToRow();
     expect(tid("evidence-counter")).toHaveTextContent("No run yet");
     view("tokens");
