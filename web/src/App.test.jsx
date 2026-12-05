@@ -601,17 +601,18 @@ describe("Agent chat first, prompts and inline evidence (owner 2026-11-23)", () 
     }
   });
 
-  test("the prompt dropdown fills the message without sending it; Mock and Real have their own lists (the other mode's prompts are not offered)", async () => {
-    await mount({ env: AGENT_ENV, hooks: { "/api/agent": () => { throw new Error("must not send"); } } });
-    const options = within(tid("prompt-suggestions")).getAllByRole("option").map((o) => o.value).filter(Boolean);
+  test("the All prompts list sends a pick at once; Mock and Real have their own lists (the other mode's prompts are not offered)", async () => {
+    await mount({ env: AGENT_ENV, hooks: { "/api/agent": () => { throw new Error("Mock must not reach the real agent"); } } });
+    expect(screen.queryByTestId("prompt-suggestions")).toBeNull(); // no fill-only list (criterion 21)
+    const options = within(tid("wtt-select")).getAllByRole("option").map((o) => o.value).filter(Boolean);
     for (const p of MOCK_PROMPTS) expect(options).toContain(p);
     expect(options.length).toBeGreaterThanOrEqual(MOCK_PROMPTS.length + 6); // more than the six: three phrasings per intent
-    fireEvent.change(tid("prompt-suggestions"), { target: { value: "list my tools" } });
-    expect(tid("composer-input")).toHaveValue("list my tools");
-    expect(screen.queryAllByTestId("msg-you")).toHaveLength(0);
+    fireEvent.change(tid("wtt-select"), { target: { value: "list my tools" } });
+    await waitWord("Allowed");
+    expect(within(tid("turns")).getByText("list my tools")).toBeInTheDocument();
     await toReal();
     click("tab-agent");
-    const real = within(tid("prompt-suggestions")).getAllByRole("option").map((o) => o.value).filter(Boolean);
+    const real = within(tid("wtt-select")).getAllByRole("option").map((o) => o.value).filter(Boolean);
     for (const p of REAL_PROMPTS) expect(real).toContain(p);
     for (const p of MOCK_PROMPTS) expect(real).not.toContain(p); // the simulated agent's words are not offered to the Claude agent
   });
