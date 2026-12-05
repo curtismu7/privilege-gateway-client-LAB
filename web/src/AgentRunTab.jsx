@@ -140,7 +140,7 @@ export default function AgentRunTab({ lab, stepper, active, boxes, onMoveBox, on
       // Every prompt the agent offers sends at once through say(), like Send (criterion 21; AI-DEMO-Standalone
       // docs/specs/2026-12-05-chat-consistency.md). There is no fill-only list.
       picker={realOff ? undefined : {
-        heading: "All prompts", label: "All prompts",
+        heading: "All prompts", label: "Pick a prompt to send",
         groups: [{ label: mock ? "The simulated agent understands" : "Ask the real agent", items: suggestionsFor(source, names).map((s) => ({ ...s, onPick: () => say(s.text) })) }],
       }}
       composer={realOff ? undefined : {
