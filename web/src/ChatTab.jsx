@@ -31,7 +31,7 @@ export function historyFor(msgs, next) {
 // breaks are kept (the CSS shows them), so a list does not read as "**name:** ... - **name:**".
 export const plainReply = (s) => String(s ?? "").replace(/\*\*([^*\n]+)\*\*/g, "$1").replace(/__([^_\n]+)__/g, "$1").replace(/^#{1,6}\s+/gm, "");
 
-// Ready-made prompts (owner 2026-11-23). Picking one fills the message; it never sends by itself. Real prompts are for the Claude agent;
+// Ready-made prompts (owner 2026-11-23). On the Agent run page a pick from All prompts sends at once (criterion 21, 2026-12-05). Real prompts are for the Claude agent;
 // Mock prompts use words the simulated agent reads (agent.js).
 export const REAL_PROMPTS = Object.freeze([
   "What tools can you use on this door?",

@@ -58,7 +58,7 @@ const maps = (text, target, names) => {
   return target === "list" ? plan.intent === "list" : plan.intent === "run" && plan.tool === target;
 };
 
-// The drop-down of possible prompts (it fills the message, it never sends: owner rule 2026-11-23).
+// The All prompts list: a pick sends at once through say(), like Send. (The 2026-11-23 rule "fills the message, never sends" is superseded 2026-12-05 by final UI standard criterion 21 and the owner's request; AI-DEMO-Standalone docs/specs/2026-12-05-chat-consistency.md.)
 export function suggestionsFor(source, catalogNames = []) {
   const texts = source === "mock"
     ? [...new Set([...MOCK_PROMPTS, ...MOCK_PHRASINGS.flatMap(([target, ps]) => ps.filter((p) => maps(p, target, catalogNames)))])]

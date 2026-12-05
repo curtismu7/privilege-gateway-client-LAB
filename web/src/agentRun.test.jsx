@@ -171,11 +171,20 @@ describe("the Agent run page: sending", () => {
     fireEvent.keyDown(tid("composer-input"), { key: "ArrowUp" });
     expect(tid("composer-input")).toHaveValue(""); // nothing to walk back to: the history was cleared
   });
-  test("a prompt suggestion fills the message and never sends it", async () => {
+  // Criterion 21, one handler for typed and picked text (AI-DEMO-Standalone docs/specs/2026-12-05-chat-consistency.md): every prompt the agent
+  // offers sends at once, in the visitor's words; there is no fill-only list.
+  test("an All prompts pick sends at once, and the turn reads the prompt", async () => {
     await mount();
-    fireEvent.change(tid("prompt-suggestions"), { target: { value: "what tools can you use on this door?" } });
-    expect(tid("composer-input")).toHaveValue("what tools can you use on this door?");
-    expect(t.calls.filter((c) => c.path === "/api/discover")).toHaveLength(0);
+    expect(q("prompt-suggestions")).toBeNull();
+    fireEvent.change(tid("wtt-select"), { target: { value: "what tools can you use on this door?" } });
+    await waitFor(() => expect(banner()).toHaveTextContent("ALLOWED"));
+    expect(t.calls.filter((c) => c.path === "/api/discover")).toHaveLength(1);
+    expect(within(tid("turns")).getByText("what tools can you use on this door?")).toBeInTheDocument();
+  });
+  test("the All prompts list offers every prompt the simulated agent understands on this door", async () => {
+    await mount();
+    const offered = within(tid("wtt-select")).getAllByRole("option").filter((o) => o.value).map((o) => o.value);
+    expect(offered).toEqual(suggestionsFor("mock", NAMES).map((s) => s.id));
   });
 });
 
