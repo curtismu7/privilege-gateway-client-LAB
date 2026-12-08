@@ -4,7 +4,7 @@ import { createLab } from "../../server/src/lab.js";
 import { createMockGateway, MOCK_ORIGIN } from "../../server/src/mockGateway.js";
 import { sampleArgsFor, TOOLS } from "../../server/src/doors.js";
 import catalog from "../../server/src/vendor/hop-catalog.json";
-import { suggestionsFor } from "./agentRun.js";
+import { MOCK_PHRASINGS, suggestionsFor } from "./agentRun.js";
 import { exchangeOf } from "./exchange.js";
 import { consoleData } from "./consoleData.js";
 
@@ -101,6 +101,10 @@ describe("Console data comes from the lab's existing prompts and one run record"
       expect(flat.map((p) => p.text).sort()).toEqual(suggestionsFor(source, NAMES).map((p) => p.text).sort());
       expect(flat.every((p) => p.id === p.text && typeof p.category === "string" && p.category)).toBe(true);
       expect(new Set(flat.map((p) => p.text)).size).toBe(flat.length);
+      if (source === "mock") {
+        const discovery = MOCK_PHRASINGS.find(([intent]) => intent === "list")[1];
+        expect(flat.filter((p) => discovery.includes(p.text)).map((p) => p.category)).toEqual(discovery.map(() => "Discover"));
+      }
     }
   });
 });
@@ -138,6 +142,22 @@ describe("Real runs use the same adapter with every upstream stubbed", () => {
     expect(data.hops.find((h) => h.n === data.refusalHopN)).toMatchObject({ verdict: "deny", basis: expect.stringMatching(/^(observed|inferred)$/) });
     expect(data.shownHops).toEqual(data.hops.filter((h) => h.verdict !== "skip").slice(0, 1));
     for (const key of Object.values(TEST_KEYS)) expect(JSON.stringify(data)).not.toContain(key);
+  });
+
+  test("Real retains the same safe response claims and decoded tokens as Details, never labelled MOCK", async () => {
+    stub = await startStubGateway();
+    const lab = createLab({ env: realEnv(stub.origin), catalog });
+    const run = await lab.call({ door: ALL, tool: "who_has_role", args: { role: "example" } });
+    const hop = run.hops.find((h) => h.response?.body && !h.response.body.error);
+    const raw = [JSON.stringify({ alg: "HS256", typ: "JWT" }), JSON.stringify({ sub: "stub-user" }), "stub-signature"].map((part, i) => i < 2 ? Buffer.from(part).toString("base64url") : part).join(".");
+    // Simulate a response that has already passed the server's Real redaction; no live tenant or key is used.
+    for (const body of [{ active: true, sub: "stub-user", scope: "read" }, { access_token: raw }]) {
+      hop.response.body = body;
+      const realData = consoleData({ source: "real", run });
+      expect(realData.tokens.length).toBeGreaterThan(0);
+      expect(realData.tokensEmpty).toBeNull();
+      expect(realData.tokens.every((t) => !t.mock && t.label !== "MOCK" && t.hopN === hop.n)).toBe(true);
+    }
   });
 
   test("a stubbed Real upstream failure stays error, never becomes a policy denial", async () => {
