@@ -2,7 +2,7 @@
 
 **Status:** draft  **Owner:** curtismu7
 
-**Governing standard:** AI-DEMO-Standalone `docs/specs/2026-12-08-console-then-details.md` on `origin/main` (#1186, #1189), fetched and read 2026-12-08. It supersedes the earlier four-column and Agent + Decision notices.
+**Governing standard:** AI-DEMO-Standalone `docs/specs/2026-12-08-console-then-details.md` on `origin/main` (#1186, #1189), fetched and read 2026-12-08. It supersedes the earlier four-column and Agent + Decision notices. The owner's 2026-12-09 first-viewport standard also applies to later kit adoption; its draft sections are being merged into that governing spec.
 
 ## Goal
 
@@ -30,6 +30,18 @@ Give the shared `ConsoleViews` component one lab-owned, pure data adapter for th
 ## Out of scope
 
 Console JSX/CSS, Console-first routing, Show details switching, one-run conversation wiring, preset submission/highlighting, sessionStorage, separate Request/Response disclosures, pop-outs, resizable/collapsible panels, diagram drawing, shared token rendering and `ConsoleViews` wiring: **BLOCKED: kit, ConsoleViews not published**. Do not hand-build these or build/vend the shared kit in this lab PR. No Privilege object, door, key or policy changes; no live tenant calls; no changes to vendored files; no merge, submodule pin or deploy.
+
+## First-viewport acceptance for later kit adoption (owner, 2026-12-09)
+
+Do not adopt an older kit layout. The merged shared kit must:
+
+1. Use the available width for larger, readable actor boxes instead of shrinking the graph into a blank panel.
+2. Keep the section holding the diagram as short as possible.
+3. Keep the Agent chat prompt and Send fully visible without scrolling on first load before a run and after Reset.
+4. Put the lead sentence immediately under the title, above the four numbered steps.
+5. Prove actor geometry and the fully visible prompt/Send in a real browser at 1600×1000 and 375×812, light and dark, before any run and after Reset. A wrapper screenshot alone is not proof.
+
+No such Console exists in this PR, so these geometry checks are not runnable here and must not be claimed as passing. They bind the later reviewed re-vendor of the merged kit, not the pure data adapter or unchanged Agent + Evidence page.
 
 ## Protected / must not break
 
